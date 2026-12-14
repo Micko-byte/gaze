@@ -47,6 +47,21 @@ const actions = [
   'Volunteer or mentor',
 ];
 
+/* Her three engagement pathways (her developer brief, 20 Nov 2026), each into the signing form. */
+const pathwayLinks = [
+  { href: '/hergaze/engage/sponsor', title: 'Partner as a Corporate Sponsor', line: 'Brand positioning at our summits. Paid in full 30 days before the event.' },
+  { href: '/hergaze/engage/training', title: 'Commission B2B Women’s Corporate Training', line: 'Workshops, retreats and coaching for your organization. 75% to reserve, 25% before delivery.' },
+  { href: '/hergaze/engage/delegate', title: 'Register for Upcoming Summits', line: 'Your delegate pass, KSh 10,000 a seat.' },
+];
+
+/* Where each of her nine ways in now leads. */
+const actionHref: Record<string, string> = {
+  'Book a seat at a summit or retreat': '/hergaze/engage/delegate',
+  'Apply or register for a programme': '/hergaze/engage/delegate',
+  'Enquire about corporate training': '/hergaze/engage/training',
+  'Partner or sponsor': '/hergaze/engage/sponsor',
+};
+
 const label = 'text-[12px] uppercase tracking-[0.24em]';
 /* Her brand type: Valkyrie for headings (set large, after Matthieu Givelet's scale), Chillax for text, Chopin script. */
 const big = 'font-her-head font-normal tracking-[-0.01em]';
@@ -124,7 +139,7 @@ export default function HerGazePage() {
             </ol>
             <Reveal className="mt-14 flex flex-wrap items-baseline justify-between gap-6">
               <p className={`${big} text-[clamp(28px,3vw,48px)]`}>KSh 10,000 a seat <span className="text-lg text-[rgba(241,228,214,0.6)]">· about USD 76</span></p>
-              <a href="#take-part" data-no-transition className="rounded-full bg-her-blush px-8 py-3.5 text-[12px] uppercase tracking-[0.24em] text-her-noir transition-colors hover:bg-her-magenta hover:text-white">Book a seat</a>
+              <a href="/hergaze/engage/delegate" className="rounded-full bg-her-blush px-8 py-3.5 text-[12px] uppercase tracking-[0.24em] text-her-noir transition-colors hover:bg-her-magenta hover:text-white">Book a seat</a>
             </Reveal>
           </div>
         </section>
@@ -154,6 +169,35 @@ export default function HerGazePage() {
           </div>
         </section>
 
+        {/* ── engage: the three pathways ── */}
+        <section id="engage" className="scroll-mt-[120px] bg-her-noir px-5 py-24 text-her-blush md:px-10 md:py-32">
+          <div className="mx-auto max-w-[1440px]">
+            <Reveal className="grid gap-10 md:grid-cols-2">
+              <p className={label}>[ Engage with Her Gaze Global ]</p>
+              <h2 className={`${big} text-[clamp(36px,4.4vw,72px)] leading-[1.02]`}>Three ways to take your seat at the table.</h2>
+            </Reveal>
+            <ul className="mt-14 grid gap-px bg-[rgba(241,228,214,0.25)] md:grid-cols-3">
+              {pathwayLinks.map((p, i) => (
+                <Reveal key={p.href} delay={i * 0.08} className="bg-her-noir">
+                  <li>
+                    <a href={p.href} className="group flex min-h-[260px] flex-col justify-between gap-10 p-8 transition-colors duration-500 hover:bg-her-magenta md:p-10">
+                      <span className="text-[12px] text-[rgba(241,228,214,0.6)] group-hover:text-white">0{i + 1}</span>
+                      <span>
+                        <span className={`${big} block text-[clamp(26px,2.2vw,36px)] leading-[1.05]`}>{p.title}</span>
+                        <span className="mt-4 block text-[15px] font-light leading-relaxed text-[rgba(241,228,214,0.75)] group-hover:text-white">{p.line}</span>
+                      </span>
+                      <span className="text-[12px] uppercase tracking-[0.24em]">Begin <span aria-hidden="true" className="inline-block transition-transform duration-500 group-hover:translate-x-1">→</span></span>
+                    </a>
+                  </li>
+                </Reveal>
+              ))}
+            </ul>
+            <p className="mt-10 text-[14px] text-[rgba(241,228,214,0.7)]">
+              Every engagement is governed by our <a href="/hergaze/terms" className="underline underline-offset-4 hover:text-white">Master Terms &amp; Sponsorship Governance</a>.
+            </p>
+          </div>
+        </section>
+
         {/* ── take part ── */}
         <section id="take-part" className="scroll-mt-[120px] border-t border-[rgba(26,26,26,0.14)] px-5 py-24 md:px-10 md:py-32">
           <div className="mx-auto max-w-[1440px]">
@@ -165,7 +209,7 @@ export default function HerGazePage() {
               {actions.map((a, i) => (
                 <Reveal key={a} delay={(i % 3) * 0.06} className="bg-her-blush">
                   <li>
-                    <a href="/#contact" className="group flex min-h-[150px] flex-col justify-between p-8 transition-colors duration-500 hover:bg-her-noir hover:text-her-blush">
+                    <a href={actionHref[a] ?? '/#contact'} className="group flex min-h-[150px] flex-col justify-between p-8 transition-colors duration-500 hover:bg-her-noir hover:text-her-blush">
                       <span className="text-[12px] text-her-terracotta">0{i + 1}</span>
                       <span className="flex items-end justify-between gap-6 text-xl tracking-[-0.02em]">
                         {a}
@@ -179,7 +223,7 @@ export default function HerGazePage() {
           </div>
         </section>
       </main>
-      <HouseFooter house={house} textFont="font-her-text" />
+      <HouseFooter house={house} textFont="font-her-text" extra={{ label: 'Master Terms & Sponsorship Governance', href: '/hergaze/terms' }} />
     </div>
   );
 }

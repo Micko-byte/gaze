@@ -3,7 +3,7 @@ import { houses, type House } from '@/content/houses';
 import { HouseLogo } from '@/components/Logo/HouseLogo';
 
 /** Division footer: the house sign-off, the other houses, and the group. */
-export function HouseFooter({ house, textFont = 'font-text' }: { house: House; textFont?: string }) {
+export function HouseFooter({ house, textFont = 'font-text', extra }: { house: House; textFont?: string; extra?: { label: string; href: string } }) {
   const others = houses.filter((h) => h.id !== house.id);
   return (
     <footer className={`${textFont} px-5 pb-10 pt-20 md:px-10`} style={{ background: house.ink, color: house.ground }}>
@@ -32,6 +32,7 @@ export function HouseFooter({ house, textFont = 'font-text' }: { house: House; t
             <li><Link href="/#contact" className="opacity-80 hover:opacity-100">Contact</Link></li>
             <li><Link href="/legal/privacy" className="opacity-80 hover:opacity-100">Privacy</Link></li>
             <li><Link href="/legal/terms" className="opacity-80 hover:opacity-100">Terms</Link></li>
+            {extra && <li><Link href={extra.href} className="opacity-80 hover:opacity-100">{extra.label}</Link></li>}
           </ul>
         </div>
       </div>

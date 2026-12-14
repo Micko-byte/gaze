@@ -6,10 +6,10 @@ import { HouseLogo } from '@/components/Logo/HouseLogo';
 import { SoundToggle } from '@/components/Sound/SoundToggle';
 
 const links = [
-  { label: 'The Maison', href: '#maison' },
-  { label: 'Convocations', href: '#convocations' },
-  { label: 'Partners', href: '#partners' },
-  { label: 'Take part', href: '#take-part' },
+  { label: 'The Maison', href: '/hergaze#maison' },
+  { label: 'Convocations', href: '/hergaze#convocations' },
+  { label: 'Partners', href: '/hergaze#partners' },
+  { label: 'Engage', href: '/hergaze#engage' },
 ];
 
 /**
@@ -40,7 +40,7 @@ export function HerGazeBar() {
           </ul>
           <div className="flex items-center gap-4">
             <SoundToggle light />
-            <a href="#take-part" data-no-transition className="rounded-full bg-her-magenta px-6 py-2.5 text-[11px] uppercase tracking-[0.24em] text-white transition-colors hover:bg-her-noir">
+            <a href="/hergaze/engage/delegate" data-no-transition className="rounded-full bg-her-magenta px-6 py-2.5 text-[11px] uppercase tracking-[0.24em] text-white transition-colors hover:bg-her-noir">
               Book a seat
             </a>
             <button type="button" className="p-1 lg:hidden" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}>

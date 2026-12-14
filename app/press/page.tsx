@@ -143,6 +143,24 @@ export default function PressPage() {
           </Reveal>
         </section>
 
+        {/* ── the eBook package ── */}
+        <section id="ebook" className="scroll-mt-[72px] px-5 pb-28 md:px-9">
+          <Reveal className="grid gap-8 border-t border-[rgba(17,17,17,0.15)] pt-10 md:grid-cols-[1fr_1.2fr]">
+            <p className={label}>[ Digital-First eBook Publishing Package ]</p>
+            <div>
+              <p className="font-press-head text-[clamp(72px,9vw,160px)] leading-[0.9] tabular-nums">$350</p>
+              <p className={`${label} mt-4 text-[#5A5550]`}>USD · Ksh 45,500 · 75% to begin, 25% on your first digital proof</p>
+              <p className="mt-8 max-w-xl text-lg font-light leading-relaxed">
+                Developmental editing, copyediting and proofreading, a bespoke cover, an ISBN under Gaze Press Global, and
+                reflowable eBook files ready for Kindle, Apple Books and global distribution.
+              </p>
+              <Link href="/press/ebook" data-no-transition className="mt-10 inline-block rounded-[3px] bg-press-ink px-[14px] py-[8px] text-[17px] tracking-[-0.02em] text-press-paper transition-colors hover:bg-press-rose hover:text-press-ink">
+                Begin your eBook
+              </Link>
+            </div>
+          </Reveal>
+        </section>
+
         {/* ── buying ── */}
         <section id="buying" className="scroll-mt-[72px] px-5 pb-28 md:px-9">
           <Reveal className="grid gap-8 border-t border-[rgba(17,17,17,0.15)] pt-10 md:grid-cols-[1fr_0.6fr_0.6fr]">
