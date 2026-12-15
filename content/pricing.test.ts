@@ -1,13 +1,11 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import type { Piece } from './furnishings';
-import { pieceSpec, priceIsSet, priceSettings, SEATER_SHARE, testSpec } from './pricing';
+import { pricesFrom, testSpec } from './pricing';
 
-vi.mock('./prices.json', () => ({
-  default: {
-    settings: { extraStepFt: 3, extraStepKes: 5000, twoSeaterPct: 80, oneSeaterPct: 40 },
-    pieces: { 'set-sofa': { price: 240000, size: '12 ft wide', ft: 12 }, 'sized-only': { size: '9 ft' } },
-  },
-}));
+const { pieceSpec, priceIsSet, settings, seaterShare } = pricesFrom({
+  settings: { extraStepFt: 3, extraStepKes: 5000, twoSeaterPct: 80, oneSeaterPct: 40 },
+  pieces: { 'set-sofa': { price: 240000, size: '12 ft wide', ft: 12 }, 'sized-only': { size: '9 ft' } },
+});
 
 const sofa = (slug: string) => ({ slug, drawing: 'sofa' }) as Piece;
 
@@ -28,7 +26,7 @@ describe('pieceSpec', () => {
 
 describe('settings', () => {
   it('come from the sheet', () => {
-    expect(priceSettings.extraStepKes).toBe(5000);
-    expect(SEATER_SHARE.map((s) => s.share)).toEqual([1, 0.8, 0.4]);
+    expect(settings.extraStepKes).toBe(5000);
+    expect(seaterShare.map((s) => s.share)).toEqual([1, 0.8, 0.4]);
   });
 });

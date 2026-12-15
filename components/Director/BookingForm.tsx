@@ -2,24 +2,31 @@
 
 import { useState, type FormEvent } from 'react';
 import { concierge } from '@/content/director';
+import { fieldsOf, sendEnquiry } from '@/lib/enquiries';
 
 const field =
   'w-full border-0 border-b border-[rgba(6,18,42,0.3)] bg-transparent px-0 py-3 font-text text-[16px] text-gaze-deep placeholder:text-[rgba(6,18,42,0.45)] focus:border-[#AE8448] focus:outline-none focus:ring-0 transition-colors';
 const label = 'font-text text-[11px] uppercase tracking-[0.26em] text-[rgba(6,18,42,0.7)]';
 
-/**
- * A booking request to the executive desk. Like the other Gaze forms it confirms on the page for now; delivery to
- * her office inbox is wired in with the back end.
- */
+/** A booking request to the executive desk, saved as an enquiry (lib/enquiries). */
 export function BookingForm() {
   const [sent, setSent] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.currentTarget).entries());
-    // eslint-disable-next-line no-console
-    console.log('[Gaze Holdings] director booking:', data);
-    setSent(String(data.name).split(' ')[0]);
+    const data = fieldsOf(e.currentTarget);
+    setBusy(true);
+    setError('');
+    try {
+      await sendEnquiry('director-booking', data);
+      setSent(data.name.split(' ')[0]);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (sent)
@@ -68,9 +75,10 @@ export function BookingForm() {
         <textarea name="message" required rows={4} placeholder="The forum, the audience and the theme" className={`${field} resize-none`} />
       </label>
       <div className="md:col-span-2">
-        <button type="submit" className="bg-gaze-navy px-8 py-4 font-text text-[12px] uppercase tracking-[0.26em] text-gaze-parchment transition-colors duration-500 hover:bg-[#AE8448]">
-          Request the Director
+        <button type="submit" disabled={busy} className="bg-gaze-navy px-8 py-4 font-text text-[12px] uppercase tracking-[0.26em] text-gaze-parchment transition-colors duration-500 hover:bg-[#AE8448] disabled:opacity-60">
+          {busy ? 'Sending…' : 'Request the Director'}
         </button>
+        {error && <p role="alert" className="mt-4 max-w-[60ch] font-text text-[14px] text-[#9B2C2C]">{error}</p>}
       </div>
     </form>
   );

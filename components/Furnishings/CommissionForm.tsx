@@ -20,6 +20,7 @@ import { BespokeAtelier } from './BespokeAtelier';
 import { baseHex, materialStyle } from './AtelierRender';
 import { SignaturePad } from '@/components/SignaturePad/SignaturePad';
 import { MasterTerms } from './MasterTerms';
+import { fieldsOf, sendEnquiry } from '@/lib/enquiries';
 
 const field = 'w-full border-b border-[rgba(30,30,34,0.35)] bg-transparent py-2 text-base outline-none transition-colors placeholder:text-[#9A948A] focus:border-furn-ink';
 const label = 'text-[12px] text-[#6F6A62]';
@@ -43,10 +44,8 @@ function Step({ n, title, note, children }: { n: number; title: string; note?: s
 /**
  * The commission: the client's checklist for a made-to-order piece, in order. Measurements, the Bespoke Atelier
  * (texture, palette and finish), her own design (or a call with a representative), a note to the production team, contact details, then
- * the terms, which she accepts and signs.
- *
- * There is no order backend yet: a submitted commission is shown back and thanked, not sent. Wire `submit` to the
- * production inbox (and file storage for uploads) once the client chooses one.
+ * the terms, which she accepts and signs. It is saved as an enquiry with the signature and design files
+ * (lib/enquiries); the representative then confirms the price and takes the deposit.
  */
 export function CommissionForm({ piece }: { piece: Piece }) {
   const [size, setSize] = useState<'standard' | 'custom'>('standard');
@@ -57,6 +56,8 @@ export function CommissionForm({ piece }: { piece: Piece }) {
   const [signature, setSignature] = useState<string | null>(null);
   const [signError, setSignError] = useState(false);
   const [done, setDone] = useState<{ name: string } | null>(null);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
   const top = useRef<HTMLDivElement>(null);
   // stable, so the pad does not reset while the rest of the form changes
   const onSign = useCallback((png: string | null) => {
@@ -106,16 +107,25 @@ export function CommissionForm({ piece }: { piece: Piece }) {
     <div ref={top} className="grid gap-14 lg:grid-cols-[1fr_340px]">
       <form
         className="flex flex-col gap-16"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           if (!signature) {
             setSignError(true);
             document.getElementById('signature')?.scrollIntoView({ block: 'center' });
             return;
           }
-          const data = new FormData(e.currentTarget);
-          setDone({ name: String(data.get('signed-name') || data.get('name') || '') });
-          top.current?.scrollIntoView({ block: 'start' });
+          const data = fieldsOf(e.currentTarget);
+          setBusy(files.length ? 'Sending your commission and designs…' : 'Sending…');
+          setError('');
+          try {
+            await sendEnquiry('commission', { ...data, piece: piece.name, unit: size === 'custom' ? unit : '', signature }, files);
+            setDone({ name: data['signed-name'] || data.name || '' });
+            top.current?.scrollIntoView({ block: 'start' });
+          } catch (err) {
+            setError((err as Error).message);
+          } finally {
+            setBusy('');
+          }
         }}
       >
         <Step n={1} title="your measurements" note="Every piece can be made to the size of your room.">
@@ -267,9 +277,10 @@ export function CommissionForm({ piece }: { piece: Piece }) {
         </Step>
 
         <div className="border-t border-furn-ink pt-8">
-          <button type="submit" className="rounded-full bg-furn-ink px-9 py-4 text-[14px] text-furn-linen transition-colors hover:bg-furn-walnut">
-            place my commission
+          <button type="submit" disabled={Boolean(busy)} className="rounded-full bg-furn-ink px-9 py-4 text-[14px] text-furn-linen transition-colors hover:bg-furn-walnut disabled:opacity-60">
+            {busy || 'place my commission'}
           </button>
+          {error && <p role="alert" className="mt-4 max-w-md text-[14px] text-[#9B2C2C]">{error}</p>}
           <p className="mt-4 max-w-md text-[12px] leading-relaxed text-[#6F6A62]">
             Nothing is charged now. Your representative confirms the price and specifications with you before production begins.
           </p>

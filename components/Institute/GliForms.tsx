@@ -2,10 +2,11 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { corporate, gliContact, prophetic, schools, whoCanApply } from '@/content/institute';
+import { fieldsOf, sendEnquiry, type FormId } from '@/lib/enquiries';
 
 /*
- * The Institute's three forms: apply, request corporate training, and write to us. Like the Holdings contact form,
- * they confirm on the page for now; delivery to the GLI inboxes is wired in with the back end.
+ * The Institute's forms: apply, request corporate training, write to us, and the prophetic intake. Each is saved as
+ * an enquiry (lib/enquiries).
  */
 
 const field =
@@ -28,11 +29,14 @@ function Row({ id, label, children }: { id: string; label: string; children: Rea
   );
 }
 
-function Submit({ children }: { children: ReactNode }) {
+function Submit({ children, state }: { children: ReactNode; state: { busy: boolean; error: string } }) {
   return (
-    <button type="submit" className="mt-4 self-start bg-gli-red px-8 py-4 font-gli-text text-[13px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-gli-navy">
-      {children}
-    </button>
+    <>
+      <button type="submit" disabled={state.busy} className="mt-4 self-start bg-gli-red px-8 py-4 font-gli-text text-[13px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-gli-navy disabled:opacity-60">
+        {state.busy ? 'Sending…' : children}
+      </button>
+      {state.error && <p role="alert" className="mt-4 max-w-[60ch] font-gli-text text-[15px] font-medium text-gli-red">{state.error}</p>}
+    </>
   );
 }
 
@@ -45,20 +49,29 @@ function Thanks({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function useSubmit(kind: string) {
-  const [sent, setSent] = useState<Record<string, FormDataEntryValue> | null>(null);
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+function useSubmit(form: FormId) {
+  const [sent, setSent] = useState<Record<string, string> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.currentTarget).entries());
-    // eslint-disable-next-line no-console
-    console.log(`[GLI] ${kind}:`, data);
-    setSent(data);
+    const data = fieldsOf(e.currentTarget);
+    setBusy(true);
+    setError('');
+    try {
+      await sendEnquiry(form, data);
+      setSent(data);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
   };
-  return { sent, onSubmit };
+  return { sent, onSubmit, state: { busy, error } };
 }
 
 export function ApplicationForm() {
-  const { sent, onSubmit } = useSubmit('application');
+  const { sent, onSubmit, state } = useSubmit('gli-application');
   if (sent)
     return (
       <Thanks title="Your application is in.">
@@ -111,14 +124,14 @@ export function ApplicationForm() {
         I agree that GLI may contact me about this application, and that my place is confirmed only once it is approved and paid for.
       </label>
       <div className="md:col-span-2">
-        <Submit>Submit application</Submit>
+        <Submit state={state}>Submit application</Submit>
       </div>
     </form>
   );
 }
 
 export function CorporateForm() {
-  const { sent, onSubmit } = useSubmit('corporate request');
+  const { sent, onSubmit, state } = useSubmit('gli-corporate');
   if (sent)
     return (
       <Thanks title="Request received.">
@@ -178,14 +191,14 @@ export function CorporateForm() {
         </Row>
       </div>
       <div className="md:col-span-2">
-        <Submit>Request corporate training</Submit>
+        <Submit state={state}>Request corporate training</Submit>
       </div>
     </form>
   );
 }
 
 export function ContactForm() {
-  const { sent, onSubmit } = useSubmit('message');
+  const { sent, onSubmit, state } = useSubmit('gli-message');
   if (sent)
     return (
       <Thanks title="Message sent.">
@@ -218,7 +231,7 @@ export function ContactForm() {
         </Row>
       </div>
       <div className="md:col-span-2">
-        <Submit>Send message</Submit>
+        <Submit state={state}>Send message</Submit>
       </div>
     </form>
   );
@@ -230,7 +243,7 @@ export function ContactForm() {
  * #assessment preselects an assessment call instead of an application.
  */
 export function PropheticIntakeForm() {
-  const { sent, onSubmit } = useSubmit('prophetic intake');
+  const { sent, onSubmit, state } = useSubmit('gli-prophetic');
   const [kind, setKind] = useState<'apply' | 'call'>('apply');
 
   useEffect(() => {
@@ -303,7 +316,7 @@ export function PropheticIntakeForm() {
         </Row>
       </div>
       <div className="md:col-span-2">
-        <Submit>{kind === 'apply' ? 'Apply for the next cohort' : 'Reserve an assessment call'}</Submit>
+        <Submit state={state}>{kind === 'apply' ? 'Apply for the next cohort' : 'Reserve an assessment call'}</Submit>
       </div>
     </form>
   );

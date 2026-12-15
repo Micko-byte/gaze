@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { BOOK_BASE_KES, usd, type Book } from '@/content/library';
 import { activeLenis } from '@/lib/lenis';
+import { fieldsOf, sendEnquiry } from '@/lib/enquiries';
 import { invoiceFor, kes } from '@/lib/pricing';
 
 const field = 'w-full border-b border-[rgba(17,17,17,0.35)] bg-transparent py-2 text-[17px] tracking-[-0.02em] outline-none placeholder:text-[#8A847A] focus:border-press-ink';
@@ -10,11 +11,13 @@ const label = 'text-[15px] tracking-[-0.02em] text-[#5A5550]';
 
 /**
  * Buying a book: an order for delivery in Kenya, or Amazon everywhere else. The Amazon links are set by the client; until
- * then each reads "to follow". There is no order backend yet: an order is thanked, not sent.
+ * then each reads "to follow". An order is saved as an enquiry (lib/enquiries); payment is arranged by the team.
  */
 export function BookOrder({ book }: { book: Book }) {
   const [qty, setQty] = useState(1);
   const [done, setDone] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const total = invoiceFor(BOOK_BASE_KES * qty).total;
 
   // the page arrives from an opened section: start at the top, whatever the smooth scroller remembers
@@ -37,9 +40,19 @@ export function BookOrder({ book }: { book: Book }) {
   return (
     <div className="grid gap-16 md:grid-cols-2">
       <form
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          setDone(String(new FormData(e.currentTarget).get('name') || '').split(' ')[0]);
+          const data = fieldsOf(e.currentTarget);
+          setBusy(true);
+          setError('');
+          try {
+            await sendEnquiry('book-order', { ...data, book: book.title, copies: qty, totalKes: total });
+            setDone(data.name.split(' ')[0]);
+          } catch (err) {
+            setError((err as Error).message);
+          } finally {
+            setBusy(false);
+          }
         }}
         className="flex flex-col gap-7"
       >
@@ -73,9 +86,10 @@ export function BookOrder({ book }: { book: Book }) {
           <span className={label}>Delivery address*</span>
           <input name="address" required autoComplete="street-address" className={field} />
         </label>
-        <button type="submit" className="self-start rounded-[3px] bg-press-ink px-[14px] py-[8px] text-[17px] tracking-[-0.02em] text-press-paper transition-colors hover:bg-press-rose hover:text-press-ink">
-          Place my order
+        <button type="submit" disabled={busy} className="self-start rounded-[3px] bg-press-ink px-[14px] py-[8px] text-[17px] tracking-[-0.02em] text-press-paper transition-colors hover:bg-press-rose hover:text-press-ink disabled:opacity-60">
+          {busy ? 'Sending…' : 'Place my order'}
         </button>
+        {error && <p role="alert" className="max-w-sm text-[14px] text-[#9B2C2C]">{error}</p>}
         <p className="max-w-sm text-[13px] leading-relaxed text-[#5A5550]">Pay by M-Pesa, Visa, Mastercard or bank transfer once we confirm. Nothing is charged now.</p>
       </form>
       <div>

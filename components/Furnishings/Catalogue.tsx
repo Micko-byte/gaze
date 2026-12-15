@@ -1,10 +1,9 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
 import { collections, colours, pieces, pieceType, textures, type Piece, type RoomId } from '@/content/furnishings';
-import { pieceSpec } from '@/content/pricing';
 import { chairs } from '@/content/executiveSeating';
-import { kes } from '@/lib/pricing';
 import { FurnitureDrawing } from './FurnitureDrawing';
+import { PiecePrice } from './Prices';
 import { WingFilter } from './WingFilter';
 import { Reveal } from '@/components/Reveal/Reveal';
 
@@ -71,7 +70,7 @@ function PieceCard({ piece, no }: { piece: Piece; no: number }) {
         </div>
         <p className="text-right">
           <span className={`block ${cap} text-[#8A847A]`}>Excl. VAT</span>
-          <span className="mt-1.5 block whitespace-nowrap font-furn text-[20px] leading-none tabular-nums">{piece.price ?? kes(pieceSpec(piece).price)}</span>
+          <span className="mt-1.5 block whitespace-nowrap font-furn text-[20px] leading-none tabular-nums">{piece.price ?? <PiecePrice slug={piece.slug} />}</span>
         </p>
       </div>
 

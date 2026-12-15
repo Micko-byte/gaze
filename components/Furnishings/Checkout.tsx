@@ -4,9 +4,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { furnContact } from '@/content/furnishings';
-import { priceIsSet } from '@/content/pricing';
 import { bag, bagSubtotal, useBag, type BagItem } from '@/lib/bag';
 import { invoiceFor, kes, type Invoice } from '@/lib/pricing';
+import { usePrices } from './Prices';
 
 const field = 'w-full border-b border-[rgba(30,30,34,0.35)] bg-transparent py-2.5 text-base outline-none transition-colors placeholder:text-[#9A948A] focus:border-furn-ink';
 const label = 'text-[12px] text-[#6F6A62]';
@@ -65,6 +65,7 @@ function Totals({ invoice }: { invoice: Invoice }) {
  */
 export function Checkout() {
   const items = useBag();
+  const { priceIsSet } = usePrices();
   const [pay, setPay] = useState<(typeof PAY)[number]['id']>('mpesa');
   const [placed, setPlaced] = useState<Placed | null>(null);
   // the cart is read from this browser, so wait for it rather than flash "empty" first

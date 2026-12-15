@@ -2,12 +2,13 @@ import type { Drawing, Piece } from './furnishings';
 import type { PriceSheet } from '@/lib/priceSheet';
 import published from './prices.json';
 
-const sheet = published as PriceSheet;
+/** The sheet shipped with the site: used until she saves one, and wherever the database is not set up. */
+export const publishedSheet = published as PriceSheet;
 
 /**
  * TEST FIGURES, not her price list. On the review call of late Oct 2026 she asked for approximate prices and sizes so
  * that everyone can test the calculations ("don't put actual, put about") while her new accountant sets the real ones.
- * She sets the real ones on /furnishings/price-list, which saves content/prices.json; those take over piece by piece,
+ * She sets the real ones on /furnishings/price-list, kept in Supabase (lib/livePrices.ts); those take over piece by piece,
  * and any piece still on a test figure is labelled "indicative".
  */
 
@@ -54,19 +55,23 @@ export function testSpec(piece: Piece): Spec {
   return { ...BY_DRAWING[piece.drawing], ...BY_SLUG[piece.slug] };
 }
 
-/** What the site shows for a piece: her figures where she has set them, and test figures for the rest. */
-export function pieceSpec(piece: Piece): Spec & { confirmed: boolean } {
-  const set = sheet.pieces[piece.slug];
-  return { ...testSpec(piece), ...set, confirmed: set?.price !== undefined };
-}
-
-export const priceIsSet = (slug: string) => sheet.pieces[slug]?.price !== undefined;
-export const priceSheet = sheet;
-export const priceSettings = sheet.settings;
-
 /* Couches sold in parts: a buyer picks how many of each. A 2-seater and 1-seater are priced as a share of the 3-seater. */
-export const SEATER_SHARE: ReadonlyArray<{ seats: 3 | 2 | 1; label: string; share: number }> = [
-  { seats: 3, label: '3-seater', share: 1 },
-  { seats: 2, label: '2-seater', share: sheet.settings.twoSeaterPct / 100 },
-  { seats: 1, label: '1-seater', share: sheet.settings.oneSeaterPct / 100 },
-];
+type SeaterShare = { seats: 3 | 2 | 1; label: string; share: number };
+
+/** Everything the shop needs from a price sheet. In components, read it with usePrices(). */
+export function pricesFrom(sheet: PriceSheet) {
+  const priceIsSet = (slug: string) => sheet.pieces[slug]?.price !== undefined;
+  const seaterShare: ReadonlyArray<SeaterShare> = [
+    { seats: 3, label: '3-seater', share: 1 },
+    { seats: 2, label: '2-seater', share: sheet.settings.twoSeaterPct / 100 },
+    { seats: 1, label: '1-seater', share: sheet.settings.oneSeaterPct / 100 },
+  ];
+  return {
+    sheet,
+    settings: sheet.settings,
+    priceIsSet,
+    seaterShare,
+    /** What the site shows for a piece: her figures where she has set them, and test figures for the rest. */
+    pieceSpec: (piece: Piece): Spec & { confirmed: boolean } => ({ ...testSpec(piece), ...sheet.pieces[piece.slug], confirmed: priceIsSet(piece.slug) }),
+  };
+}

@@ -5,6 +5,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { defaultConfiguration, describeConfiguration, pieces, studioForm, textures, withMaterial, type Configuration } from '@/content/furnishings';
 import { BespokeAtelier } from './BespokeAtelier';
+import { fieldsOf, sendEnquiry } from '@/lib/enquiries';
 
 /* the studio opens on the upholstered pieces she has photographed: the ones a fabric changes */
 const choices = pieces.filter((p) => p.photos && studioForm(p) !== 'case');
@@ -20,6 +21,8 @@ export function AtelierStudio() {
   const piece = choices.find((p) => p.slug === slug)!;
   const [config, setConfig] = useState<Configuration>(defaultConfiguration(studioForm(piece)));
   const [samples, setSamples] = useState<'closed' | 'open' | 'sent'>('closed');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const studio = useRef<HTMLDivElement>(null);
 
   // the wall shows each fabric in one colour, so choosing it there dresses the piece in that colour too
@@ -30,11 +33,19 @@ export function AtelierStudio() {
 
   const quoteHref = `/furnishings/${piece.slug}?material=${config.material}&colour=${encodeURIComponent(config.colour)}&finish=${config.finish}#commission`;
 
-  const onSamples = (e: FormEvent<HTMLFormElement>) => {
+  const onSamples = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    // eslint-disable-next-line no-console
-    console.log('[Gaze Furnishings] swatch samples:', { piece: piece.name, ...config, ...Object.fromEntries(new FormData(e.currentTarget).entries()) });
-    setSamples('sent');
+    const data = fieldsOf(e.currentTarget);
+    setBusy(true);
+    setError('');
+    try {
+      await sendEnquiry('swatch-samples', { ...data, piece: piece.name, swatches: describeConfiguration(config) });
+      setSamples('sent');
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -114,9 +125,10 @@ export function AtelierStudio() {
           <input name="email" type="email" required placeholder="Email" autoComplete="email" className={field} />
           <input name="phone" type="tel" placeholder="Phone or WhatsApp" autoComplete="tel" className={field} />
           <input name="address" required placeholder="Delivery address" autoComplete="street-address" className={field} />
-          <button type="submit" className="self-start rounded-full bg-furn-linen px-7 py-3.5 text-[11px] font-medium uppercase tracking-[0.24em] text-furn-ink transition-colors hover:bg-furn-lilac md:col-span-4">
-            Send my swatches
+          <button type="submit" disabled={busy} className="self-start rounded-full bg-furn-linen px-7 py-3.5 text-[11px] font-medium uppercase tracking-[0.24em] text-furn-ink transition-colors hover:bg-furn-lilac disabled:opacity-60 md:col-span-4">
+            {busy ? 'Sending…' : 'Send my swatches'}
           </button>
+          {error && <p role="alert" className="text-[14px] text-[#F2B8B5] md:col-span-4">{error}</p>}
         </form>
       )}
       {samples === 'sent' && (

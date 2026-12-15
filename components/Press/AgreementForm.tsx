@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link';
 import { agreement } from '@/content/pressAgreement';
 import { SignaturePad } from '@/components/SignaturePad/SignaturePad';
+import { fieldsOf, sendEnquiry } from '@/lib/enquiries';
 
 const field = 'w-full border-b border-[rgba(17,17,17,0.35)] bg-transparent py-2 text-base outline-none transition-colors placeholder:text-[#8A847A] focus:border-press-ink';
 const label = 'text-[11px] uppercase tracking-[0.22em] text-[#5A5550]';
@@ -45,7 +46,7 @@ function Part({ text, title }: { text: string; title: string }): ReactNode {
  * The author signs the Publishing & Literary Commission Agreement: their details fill its blanks as they type, then
  * they upload the manuscript, accept, and sign by hand. Gaze Press Global countersigns on acceptance.
  *
- * There is no backend yet: a signed agreement is thanked, not sent. Wire `submit` to storage once one is chosen.
+ * The signed agreement and manuscript are saved as an enquiry (lib/enquiries), for the team to countersign.
  */
 export function AgreementForm() {
   const [author, setAuthor] = useState('');
@@ -54,6 +55,8 @@ export function AgreementForm() {
   const [signature, setSignature] = useState<string | null>(null);
   const [signError, setSignError] = useState(false);
   const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const top = useRef<HTMLDivElement>(null);
   const onSign = useCallback((png: string | null) => {
     setSignature(png);
@@ -86,15 +89,24 @@ export function AgreementForm() {
     <div ref={top}>
       <form
         className="flex flex-col gap-16"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           if (!signature) {
             setSignError(true);
             document.getElementById('signature')?.scrollIntoView({ block: 'center' });
             return;
           }
-          setDone(true);
-          top.current?.scrollIntoView({ block: 'start' });
+          setBusy(true);
+          setError('');
+          try {
+            await sendEnquiry('publishing-agreement', { ...fieldsOf(e.currentTarget), signedOn: today, signature }, manuscript ? [manuscript] : []);
+            setDone(true);
+            top.current?.scrollIntoView({ block: 'start' });
+          } catch (err) {
+            setError((err as Error).message);
+          } finally {
+            setBusy(false);
+          }
         }}
       >
         {/* ── the author and the work ── */}
@@ -212,9 +224,10 @@ export function AgreementForm() {
               </p>
             </div>
           </div>
-          <button type="submit" className="mt-12 bg-press-ink px-9 py-5 text-[12px] font-semibold uppercase tracking-[0.22em] text-press-paper transition-colors hover:bg-press-rose">
-            Sign &amp; submit the agreement
+          <button type="submit" disabled={busy} className="mt-12 bg-press-ink px-9 py-5 text-[12px] font-semibold uppercase tracking-[0.22em] text-press-paper transition-colors hover:bg-press-rose disabled:opacity-60">
+            {busy ? 'Sending your agreement and manuscript…' : 'Sign & submit the agreement'}
           </button>
+          {error && <p role="alert" className="mt-4 max-w-xl text-[14px] text-[#9B2C2C]">{error}</p>}
         </fieldset>
       </form>
     </div>

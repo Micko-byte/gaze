@@ -3,10 +3,11 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useMemo, useState } from 'react';
 import { collections, pieces, soldInSeaters, type Piece } from '@/content/furnishings';
-import { priceSheet, testSpec } from '@/content/pricing';
+import { testSpec } from '@/content/pricing';
 import { invoiceFor, kes, lengthCharge } from '@/lib/pricing';
 import { cleanSheet, type PriceSheet as Sheet, type PriceSettings } from '@/lib/priceSheet';
 import { encodePriceSheet } from '@/lib/priceCode';
+import { usePrices } from './Prices';
 
 const DRAFT_KEY = 'gaze.price-sheet.draft.v1';
 const slugs = new Set(pieces.map((p) => p.slug));
@@ -81,8 +82,10 @@ function build(rows: Rows, settings: Settings) {
  * QuickBooks, and this repository is public.
  */
 export function PriceSheet() {
-  const [rows, setRows] = useState<Rows>(() => toRows(priceSheet));
-  const [settings, setSettings] = useState<Settings>(() => toSettings(priceSheet.settings));
+  // what clients see now: the sheet the page came with, then each one she saves
+  const [live, setLive] = useState<Sheet>(usePrices().sheet);
+  const [rows, setRows] = useState<Rows>(() => toRows(live));
+  const [settings, setSettings] = useState<Settings>(() => toSettings(live.settings));
   const [query, setQuery] = useState('');
   const [onlyUnpriced, setOnlyUnpriced] = useState(false);
   const [password, setPassword] = useState('');
@@ -123,7 +126,7 @@ export function PriceSheet() {
 
   const priced = pieces.filter((p) => rows[p.slug]?.price).length;
   const result = useMemo(() => build(rows, settings), [rows, settings]);
-  const changed = useMemo(() => !result.ok || JSON.stringify(result.sheet) !== JSON.stringify(cleanOrSelf(priceSheet)), [result]);
+  const changed = useMemo(() => !result.ok || JSON.stringify(result.sheet) !== JSON.stringify(cleanOrSelf(live)), [result, live]);
 
   const set = (slug: string, patch: Partial<Row>) => {
     setRows((r) => ({ ...r, [slug]: { ...r[slug], ...patch } }));
@@ -177,9 +180,10 @@ export function PriceSheet() {
       const res = await fetch('/api/price-sheet', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password, sheet: result.sheet }) });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
+        setLive(result.sheet);
         setPassword('');
         setPanel(null);
-        setStatus({ kind: 'done', message: 'Saved. Clients will see your prices on the website in a few minutes.' });
+        setStatus({ kind: 'done', message: 'Saved. Your prices are on the website now.' });
       } else if (body.error === 'not-configured') {
         setCanSave(false);
         setPanel('send');
@@ -349,7 +353,6 @@ export function PriceSheet() {
               <Message status={status} />
               <div className="flex gap-5 text-[14px]">
                 <button type="button" onClick={() => { setPanel(null); setStatus({ kind: 'idle' }); }} className="underline underline-offset-4">Not yet</button>
-                <button type="button" onClick={() => { setPanel('send'); setStatus({ kind: 'idle' }); }} className={`underline underline-offset-4 ${muted}`}>Send on WhatsApp instead</button>
               </div>
             </form>
           ) : (

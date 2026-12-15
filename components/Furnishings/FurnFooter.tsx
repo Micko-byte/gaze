@@ -5,10 +5,13 @@ import Link from 'next/link';
 import { furnContact, furnRooms } from '@/content/furnishings';
 import { houses } from '@/content/houses';
 import { HouseLogo } from '@/components/Logo/HouseLogo';
+import { fieldsOf, sendEnquiry } from '@/lib/enquiries';
 
 /** Furnishings footer, after Natuzzi: newsletter sign-up, back to top, and three columns of links. */
 export function FurnFooter() {
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   return (
     <footer className="bg-[#F6F1EA] px-5 pb-10 pt-20 font-text text-furn-ink md:px-[6vw]">
       <div className="mx-auto max-w-[1600px]">
@@ -23,22 +26,33 @@ export function FurnFooter() {
             ) : (
               <form
                 className="mt-8 flex flex-col gap-4"
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  setSent(true);
+                  const data = fieldsOf(e.currentTarget);
+                  setBusy(true);
+                  setError('');
+                  try {
+                    await sendEnquiry('furnishings-newsletter', data);
+                    setSent(true);
+                  } catch (err) {
+                    setError((err as Error).message);
+                  } finally {
+                    setBusy(false);
+                  }
                 }}
               >
                 <label htmlFor="furn-email" className="text-sm font-medium">email*</label>
                 <div className="flex items-end gap-4 border-b border-furn-ink pb-2">
-                  <input id="furn-email" type="email" required placeholder="you@example.com" className="w-full bg-transparent text-base outline-none placeholder:text-[#9A948A]" />
-                  <button type="submit" className="shrink-0 rounded-full bg-furn-ink px-6 py-2.5 text-[13px] text-furn-linen transition-colors hover:bg-furn-walnut">
-                    subscribe
+                  <input id="furn-email" name="email" type="email" required placeholder="you@example.com" className="w-full bg-transparent text-base outline-none placeholder:text-[#9A948A]" />
+                  <button type="submit" disabled={busy} className="shrink-0 rounded-full bg-furn-ink px-6 py-2.5 text-[13px] text-furn-linen transition-colors hover:bg-furn-walnut disabled:opacity-60">
+                    {busy ? 'sending…' : 'subscribe'}
                   </button>
                 </div>
                 <label className="flex items-start gap-3 text-[12px] text-[#6F6A62]">
-                  <input type="checkbox" required className="mt-0.5 accent-[#1E1E22]" />
+                  <input type="checkbox" name="consent" required className="mt-0.5 accent-[#1E1E22]" />
                   I have read the privacy policy and agree to receive news from Gaze Furnishings.
                 </label>
+                {error && <p role="alert" className="text-[13px] text-[#9B2C2C]">{error}</p>}
               </form>
             )}
           </div>

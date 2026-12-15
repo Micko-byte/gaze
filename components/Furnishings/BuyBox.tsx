@@ -22,11 +22,11 @@ import {
   type TextureId,
   type TimberId,
 } from '@/content/furnishings';
-import { pieceSpec, priceSettings, SEATER_SHARE } from '@/content/pricing';
 import { bag, openBag } from '@/lib/bag';
 import { kes, lengthCharge } from '@/lib/pricing';
 import { clothStyle, setSwatch } from '@/lib/swatch';
 import { baseHex, materialStyle } from './AtelierRender';
+import { usePrices } from './Prices';
 
 const cap = 'text-[10px] font-medium uppercase tracking-[0.28em] text-[#8A847A]';
 const chip = (on: boolean) =>
@@ -53,6 +53,7 @@ function Stepper({ value, min, onChange, label }: { value: number; min: number; 
 export function BuyBox({ piece }: { piece: Piece }) {
   const router = useRouter();
   const form = studioForm(piece);
+  const { pieceSpec, settings, seaterShare } = usePrices();
   const spec = pieceSpec(piece);
   const fixed = madeAsShown(piece);
   const showFinish = !fixed && offersFinish(piece);
@@ -100,10 +101,10 @@ export function BuyBox({ piece }: { piece: Piece }) {
   }, []);
 
   const feet = parseFloat(length);
-  const extra = size === 'custom' && spec.ft !== null ? lengthCharge(spec.ft, feet, priceSettings.extraStepFt, priceSettings.extraStepKes) : 0;
-  const partsChosen = SEATER_SHARE.filter((s) => parts[s.seats] > 0);
+  const extra = size === 'custom' && spec.ft !== null ? lengthCharge(spec.ft, feet, settings.extraStepFt, settings.extraStepKes) : 0;
+  const partsChosen = seaterShare.filter((s) => parts[s.seats] > 0);
   const unit = seaters
-    ? SEATER_SHARE.reduce((sum, s) => sum + parts[s.seats] * Math.round((spec.price * s.share) / 100) * 100, 0) + extra * (parts[3] ?? 0)
+    ? seaterShare.reduce((sum, s) => sum + parts[s.seats] * Math.round((spec.price * s.share) / 100) * 100, 0) + extra * (parts[3] ?? 0)
     : spec.price + extra;
   const count = seaters ? 1 : qty;
   const canBuy = (!seaters || partsChosen.length > 0) && (size === 'standard' || feet > 0);
@@ -229,7 +230,7 @@ export function BuyBox({ piece }: { piece: Piece }) {
               <span className="pb-2 text-[14px] text-[#6F6A62]">ft</span>
             </div>
             <p className="mt-2 text-[13px] leading-relaxed text-[#6F6A62]">
-              Standard is {spec.ft} ft. Every {priceSettings.extraStepFt} ft added is {kes(priceSettings.extraStepKes)}, and the price above changes as you type.
+              Standard is {spec.ft} ft. Every {settings.extraStepFt} ft added is {kes(settings.extraStepKes)}, and the price above changes as you type.
             </p>
           </div>
         )}
@@ -239,7 +240,7 @@ export function BuyBox({ piece }: { piece: Piece }) {
         <fieldset>
           <legend className={cap}>Your set</legend>
           <ul className="mt-3 grid gap-3">
-            {SEATER_SHARE.map((s) => (
+            {seaterShare.map((s) => (
               <li key={s.seats} className="flex items-center justify-between gap-4">
                 <span className="text-[14px]">
                   {s.label} <span className="text-[#6F6A62]">· {kes(Math.round((spec.price * s.share) / 100) * 100)}</span>

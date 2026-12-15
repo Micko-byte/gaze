@@ -1,6 +1,6 @@
 /**
- * The price sheet: what the client sets on /furnishings/price-list, stored in content/prices.json. Everything that
- * reaches that file passes through cleanSheet, whichever way it arrives.
+ * The price sheet: what the client sets on /furnishings/price-list, stored in Supabase `price_sheets`. Everything
+ * that is saved passes through cleanSheet, whichever way it arrives.
  */
 export type SheetPiece = { price?: number; size?: string; ft?: number };
 export type PriceSettings = { extraStepFt: number; extraStepKes: number; twoSeaterPct: number; oneSeaterPct: number };
