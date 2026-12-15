@@ -22,6 +22,7 @@ import {
   type TextureId,
   type TimberId,
 } from '@/content/furnishings';
+import { unitPrice } from '@/content/pricing';
 import { bag, openBag } from '@/lib/bag';
 import { kes, lengthCharge } from '@/lib/pricing';
 import { clothStyle, setSwatch } from '@/lib/swatch';
@@ -53,7 +54,8 @@ function Stepper({ value, min, onChange, label }: { value: number; min: number; 
 export function BuyBox({ piece }: { piece: Piece }) {
   const router = useRouter();
   const form = studioForm(piece);
-  const { pieceSpec, settings, seaterShare } = usePrices();
+  const prices = usePrices();
+  const { pieceSpec, settings, seaterShare } = prices;
   const spec = pieceSpec(piece);
   const fixed = madeAsShown(piece);
   const showFinish = !fixed && offersFinish(piece);
@@ -103,9 +105,8 @@ export function BuyBox({ piece }: { piece: Piece }) {
   const feet = parseFloat(length);
   const extra = size === 'custom' && spec.ft !== null ? lengthCharge(spec.ft, feet, settings.extraStepFt, settings.extraStepKes) : 0;
   const partsChosen = seaterShare.filter((s) => parts[s.seats] > 0);
-  const unit = seaters
-    ? seaterShare.reduce((sum, s) => sum + parts[s.seats] * Math.round((spec.price * s.share) / 100) * 100, 0) + extra * (parts[3] ?? 0)
-    : spec.price + extra;
+  const choice = { feet: size === 'custom' && feet > 0 ? feet : undefined, parts: seaters ? parts : undefined };
+  const unit = unitPrice(piece, prices, choice);
   const count = seaters ? 1 : qty;
   const canBuy = (!seaters || partsChosen.length > 0) && (size === 'standard' || feet > 0);
   const sizeWords = size === 'custom' && feet > 0 ? `made to ${feet} ft` : `standard: ${spec.size}`;
@@ -119,6 +120,7 @@ export function BuyBox({ piece }: { piece: Piece }) {
       config,
       described: [partsWords, described].filter(Boolean).join(' · '),
       spec: sizeWords,
+      ...choice,
       unit,
       qty: count,
       imported: piece.imported,

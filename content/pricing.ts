@@ -1,4 +1,5 @@
-import type { Drawing, Piece } from './furnishings';
+import { soldInSeaters, type Drawing, type Piece } from './furnishings';
+import { lengthCharge } from '@/lib/pricing';
 import type { PriceSheet } from '@/lib/priceSheet';
 import published from './prices.json';
 
@@ -74,4 +75,12 @@ export function pricesFrom(sheet: PriceSheet) {
     /** What the site shows for a piece: her figures where she has set them, and test figures for the rest. */
     pieceSpec: (piece: Piece): Spec & { confirmed: boolean } => ({ ...testSpec(piece), ...sheet.pieces[piece.slug], confirmed: priceIsSet(piece.slug) }),
   };
+}
+
+/** What a buyer's choices come to for one, excluding VAT: shown on the page, and worked out again by the server at checkout. */
+export function unitPrice(piece: Piece, prices: ReturnType<typeof pricesFrom>, { feet, parts }: { feet?: number; parts?: Record<number, number> }): number {
+  const spec = prices.pieceSpec(piece);
+  const extra = feet !== undefined && spec.ft !== null ? lengthCharge(spec.ft, feet, prices.settings.extraStepFt, prices.settings.extraStepKes) : 0;
+  if (!soldInSeaters(piece)) return spec.price + extra;
+  return prices.seaterShare.reduce((sum, s) => sum + (parts?.[s.seats] ?? 0) * Math.round((spec.price * s.share) / 100) * 100, 0) + extra * (parts?.[3] ?? 0);
 }

@@ -15,7 +15,7 @@ export default function CheckoutPage() {
       <FurnHeader />
       <main className="px-5 pb-28 pt-[120px] md:px-[6vw] md:pt-[140px]">
         <div className="mx-auto max-w-[1400px]">
-          <Checkout />
+          <Checkout mpesa={Boolean(process.env.NEXURA_API_KEY)} />
         </div>
       </main>
       <FurnFooter />

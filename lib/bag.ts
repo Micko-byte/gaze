@@ -15,6 +15,9 @@ export type BagItem = {
   described: string;
   /** The size as chosen: "standard: 10 ft W × 3 ft D" or "made to 14 ft". */
   spec: string;
+  /** The made-to-measure length, and the seats chosen for a couch sold in parts: what the checkout prices from. */
+  feet?: number;
+  parts?: Record<number, number>;
   /** The base price of one, excluding VAT. */
   unit: number;
   qty: number;
@@ -23,7 +26,7 @@ export type BagItem = {
   readyMade?: boolean;
 };
 
-const KEY = 'gaze.furn.bag.v2';
+const KEY = 'gaze.furn.bag.v3';
 const EMPTY: BagItem[] = [];
 let items: BagItem[] = EMPTY;
 let loaded = false;
@@ -68,6 +71,10 @@ export const bag = {
   },
   setQty(key: string, qty: number) {
     commit(qty < 1 ? items.filter((i) => i.key !== key) : items.map((i) => (i.key === key ? { ...i, qty } : i)));
+  },
+  /** Brings the prices up to date, in the order of the lines. */
+  reprice(units: ReadonlyArray<number>) {
+    commit(items.map((i, n) => ({ ...i, unit: units[n] ?? i.unit })));
   },
   remove(key: string) {
     commit(items.filter((i) => i.key !== key));
