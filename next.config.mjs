@@ -12,6 +12,9 @@ const nextConfig = {
       { source: '/leadership', destination: '/institute', permanent: true },
       { source: '/publishing', destination: '/press', permanent: true },
       { source: '/broadcasting', destination: '/manor', permanent: true },
+      // The receipt designs are plain pages; their short addresses open them too.
+      { source: '/designs', destination: '/designs/index.html', permanent: false },
+      { source: '/designs/:name([a-z-]+)', destination: '/designs/:name.html', permanent: false },
     ];
   },
 };
